@@ -158,6 +158,31 @@ const TRANSIT_LABELS = {
   ferry: "⛴️ Ferry", trolleybus: "🚎 Trolleybus", monorail: "🚝 Monorail",
 };
 
+// Multiple Overpass endpoints — the main one rate-limits, so we fall back.
+const OVERPASS_ENDPOINTS = [
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+];
+
+async function fetchOverpass(query) {
+  let lastErr;
+  for (const url of OVERPASS_ENDPOINTS) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        body: "data=" + encodeURIComponent(query),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
 async function findTransitStops() {
   if (!state.from && !state.to) {
     alert("Set an origin or destination first.");
@@ -181,12 +206,7 @@ async function findTransitStops() {
     out body 60;`;
 
   try {
-    const res = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      body: "data=" + encodeURIComponent(query),
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    });
-    const data = await res.json();
+    const data = await fetchOverpass(query);
     const stops = data.elements.filter((el) => el.lat && el.lon);
 
     state.stopsLayer.clearLayers();
@@ -236,7 +256,8 @@ async function findTransitStops() {
     }
     fitToPoints();
   } catch (e) {
-    document.getElementById("transitInfo").textContent = "Overpass search failed: " + e.message;
+    document.getElementById("transitInfo").textContent =
+      "Overpass search failed: " + e.message + " — all mirrors busy, try again in a minute.";
   } finally {
     btn.disabled = false;
     btn.textContent = "🔎 Find nearby stops";
