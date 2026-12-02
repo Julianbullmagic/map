@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Basic Navigator</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h1>🧭 Basic Navigator</h1>
+    <p class="subtitle">OpenStreetMap · Nominatim · OSRM</p>
+
+    <section class="card">
+      <label for="fromInput">From</label>
+      <input id="fromInput" type="text" placeholder="Type an address…" autocomplete="off" />
+      <div id="fromResults" class="results"></div>
+
+      <label for="toInput">To</label>
+      <input id="toInput" type="text" placeholder="Type an address…" autocomplete="off" />
+      <div id="toResults" class="results"></div>
+
+      <button id="swapBtn" title="Swap origin and destination">⇅ Swap</button>
+    </section>
+
+    <section class="card">
+      <h2>Route</h2>
+      <div id="profileBtns">
+        <button class="profile active" data-profile="driving">🚗 Car</button>
+        <button class="profile" data-profile="walking">🚶 Walk</button>
+        <button class="profile" data-profile="cycling">🚴 Bike</button>
+      </div>
+      <div id="routeInfo" class="muted">Enter an origin and destination.</div>
+    </section>
+
+    <section class="card">
+      <h2>Public Transport</h2>
+      <button id="transitBtn">🔎 Find nearby stops</button>
+      <div id="transitInfo" class="muted">Search stops near the route (bus, tram, train, subway).</div>
+      <div id="transitList"></div>
+    </section>
+
+    <p class="footnote">
+      Geocoding: <a href="https://nominatim.org" target="_blank">Nominatim</a> ·
+      Routing: <a href="https://project-osrm.org" target="_blank">OSRM</a> ·
+      POI: <a href="https://overpass-api.de" target="_blank">Overpass</a>
+    </p>
+  </aside>
+
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

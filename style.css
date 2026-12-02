@@ -1,0 +1,81 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body, html { height: 100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+#app { display: flex; height: 100vh; }
+
+#sidebar {
+  width: 340px; min-width: 340px;
+  background: #1e2a38; color: #e8eef4;
+  padding: 18px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+#sidebar h1 { font-size: 1.25rem; }
+.subtitle { font-size: 0.75rem; color: #8fa6bd; margin-top: 2px; }
+
+.card {
+  background: #2a3a4d; border-radius: 10px;
+  padding: 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.card h2 { font-size: 0.95rem; }
+
+label { font-size: 0.8rem; color: #a9bdd1; }
+
+input[type="text"] {
+  width: 100%; padding: 9px 10px;
+  border-radius: 6px; border: 1px solid #40566e;
+  background: #1e2a38; color: #fff; font-size: 0.9rem;
+}
+input[type="text"]:focus { outline: 2px solid #4d8fd1; }
+
+.results {
+  border-radius: 6px; overflow: hidden; font-size: 0.82rem;
+}
+.result-item {
+  padding: 8px 10px; background: #22303f; cursor: pointer;
+  border-top: 1px solid #32465c;
+}
+.result-item:first-child { border-top: none; }
+.result-item:hover { background: #33475d; }
+.result-item .addr { color: #9db3c8; font-size: 0.74rem; }
+
+#swapBtn {
+  align-self: flex-end; padding: 6px 14px; border: none;
+  border-radius: 6px; background: #3a5170; color: #fff; cursor: pointer;
+}
+#swapBtn:hover { background: #4d6891; }
+
+#profileBtns { display: flex; gap: 6px; }
+.profile {
+  flex: 1; padding: 8px 0; border: none; border-radius: 6px;
+  background: #22303f; color: #a9bdd1; cursor: pointer; font-size: 0.85rem;
+}
+.profile.active { background: #4d8fd1; color: #fff; }
+
+#transitBtn {
+  padding: 8px; border: none; border-radius: 6px;
+  background: #3f7d5a; color: #fff; cursor: pointer;
+}
+#transitBtn:hover { background: #4f9c70; }
+#transitBtn:disabled { opacity: 0.6; cursor: wait; }
+
+#transitList { display: flex; flex-direction: column; gap: 6px; }
+.stop-item {
+  background: #22303f; border-radius: 6px; padding: 8px 10px;
+  font-size: 0.82rem; cursor: pointer; border-left: 4px solid #4f9c70;
+}
+.stop-item .stop-kind { color: #8fd1a9; font-size: 0.72rem; text-transform: uppercase; }
+
+.muted { font-size: 0.82rem; color: #8fa6bd; }
+#routeInfo strong { color: #cfe3f7; }
+.footnote { font-size: 0.68rem; color: #64809c; margin-top: auto; }
+.footnote a { color: #8fb3d9; }
+
+#map { flex: 1; }
+
+@media (max-width: 720px) {
+  #app { flex-direction: column-reverse; }
+  #sidebar { width: 100%; min-width: 0; max-height: 45vh; }
+  #map { height: 55vh; }
+}
