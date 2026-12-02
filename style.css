@@ -60,12 +60,32 @@ input[type="text"]:focus { outline: 2px solid #4d8fd1; }
 #transitBtn:hover { background: #4f9c70; }
 #transitBtn:disabled { opacity: 0.6; cursor: wait; }
 
-#transitList { display: flex; flex-direction: column; gap: 6px; }
-.stop-item {
-  background: #22303f; border-radius: 6px; padding: 8px 10px;
-  font-size: 0.82rem; cursor: pointer; border-left: 4px solid #4f9c70;
+.tabs { display: flex; gap: 4px; }
+.tab {
+  flex: 1; padding: 6px 0; border: none; border-radius: 6px;
+  background: #22303f; color: #a9bdd1; cursor: pointer; font-size: 0.8rem;
 }
+.tab.active { background: #4d8fd1; color: #fff; }
+
+.tab-panel { display: none; flex-direction: column; gap: 6px; }
+.tab-panel.active { display: flex; }
+
+#transitList .stop-item,
+#linesList .stop-item,
+#linesList .line-item,
+#transitList .line-item {
+  background: #22303f; border-radius: 6px; padding: 8px 10px;
+  font-size: 0.82rem; cursor: pointer;
+}
+.stop-item { border-left: 4px solid #4f9c70; }
+.line-item { border-left: 4px solid #7f8c8d; }
 .stop-item .stop-kind { color: #8fd1a9; font-size: 0.72rem; text-transform: uppercase; }
+
+.line-badge {
+  display: inline-block; min-width: 26px; text-align: center;
+  padding: 2px 6px; border-radius: 4px;
+  color: #fff; font-weight: 700; font-size: 0.74rem;
+}
 
 .muted { font-size: 0.82rem; color: #8fa6bd; }
 #routeInfo strong { color: #cfe3f7; }

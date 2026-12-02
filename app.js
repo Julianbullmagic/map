@@ -21,6 +21,7 @@ const state = {
   profile: "driving",
   routeLine: null,
   stopsLayer: L.layerGroup().addTo(map),
+  routesLayer: L.layerGroup().addTo(map),
 };
 
 /* ---------------- Geocoding (Nominatim) ---------------- */
@@ -151,11 +152,22 @@ document.querySelectorAll(".profile").forEach((btn) =>
   })
 );
 
-/* ---------------- Public transport stops (Overpass) ---------------- */
+/* ---------------- Public transport stops & routes (Overpass) ---------------- */
 const TRANSIT_LABELS = {
   bus: "🚌 Bus", tram: "🚋 Tram", train: "🚆 Train",
   subway: "🚇 Subway", light_rail: "🚈 Light rail",
   ferry: "⛴️ Ferry", trolleybus: "🚎 Trolleybus", monorail: "🚝 Monorail",
+};
+
+const ROUTE_COLORS = {
+  bus: "#e67e22",
+  trolleybus: "#d35400",
+  tram: "#8e44ad",
+  train: "#2980b9",
+  subway: "#c0392b",
+  light_rail: "#16a085",
+  ferry: "#2c3e50",
+  monorail: "#f39c12",
 };
 
 // Multiple Overpass endpoints — the main one rate-limits, so we fall back.
@@ -183,7 +195,7 @@ async function fetchOverpass(query) {
   throw lastErr;
 }
 
-async function findTransitStops() {
+async function findTransit() {
   if (!state.from && !state.to) {
     alert("Set an origin or destination first.");
     return;
@@ -192,45 +204,95 @@ async function findTransitStops() {
   btn.disabled = true;
   btn.textContent = "Searching…";
 
-  // Build a bbox from the current view of from/to (padded ~1.5 km)
+  // Build a bbox from from/to (padded)
   const anchors = [state.from, state.to].filter(Boolean);
   const lats = anchors.map((a) => a.lat), lons = anchors.map((a) => a.lon);
   const pad = 0.02; // ~2.2 km
   const bbox = `${(Math.min(...lats) - pad).toFixed(5)},${(Math.min(...lons) - pad).toFixed(5)},${(Math.max(...lats) + pad).toFixed(5)},${(Math.max(...lons) + pad).toFixed(5)}`;
 
+  // Stops as nodes; transit lines as route relations with full geometry.
   const query = `
-    [out:json][timeout:25];
-    node["highway"="bus_stop"](${bbox});
-    node["railway"~"station|tram_stop|halt|subway_entrance"](${bbox});
-    node["public_transport"="stop_position"](${bbox});
-    out body 60;`;
+    [out:json][timeout:60];
+    (
+      node["highway"="bus_stop"](${bbox});
+      node["railway"~"station|tram_stop|halt"](${bbox});
+      node["public_transport"="stop_position"](${bbox});
+    );
+    out body 60;
+    (
+      relation["route"~"^(bus|trolleybus|tram|train|subway|light_rail|ferry|monorail)$"](${bbox});
+    );
+    out geom 60;`;
 
   try {
     const data = await fetchOverpass(query);
-    const stops = data.elements.filter((el) => el.lat && el.lon);
+    const nodes = data.elements.filter((el) => el.type === "node" && el.lat && el.lon);
+    const rels = data.elements.filter((el) => el.type === "relation" && el.members);
 
     state.stopsLayer.clearLayers();
-    state.stops = stops.map((s) => ({ lat: s.lat, lon: s.lon }));
+    state.routesLayer.clearLayers();
+    state.stops = nodes.map((s) => ({ lat: s.lat, lon: s.lon }));
 
-    const list = document.getElementById("transitList");
-    list.innerHTML = "";
-    const info = document.getElementById("transitInfo");
-    info.textContent = stops.length
-      ? `Found ${stops.length} stops near your route.`
-      : "No public transport stops found in this area.";
+    /* --- Draw transit route lines --- */
+    const linesList = document.getElementById("transitList");
+    const stopsList = document.getElementById("linesList");
+    linesList.innerHTML = "";
+    stopsList.innerHTML = "";
 
+    // Deduplicate lines by route/ref/name (relations often repeat per direction)
+    const seenLines = new Map();
+    for (const r of rels) {
+      const t = r.tags || {};
+      if (!t.name && !t.ref) continue;
+      const key = `${t.route}|${t.ref || ""}|${t.name || ""}`;
+      if (!seenLines.has(key)) seenLines.set(key, r);
+    }
+
+    let lineCount = 0;
+    for (const r of seenLines.values()) {
+      const t = r.tags;
+      const mode = t.route;
+      const color = ROUTE_COLORS[mode] || "#7f8c8d";
+      const label = t.ref ? `${t.ref}` : (t.name || "Line");
+      const emoji = (TRANSIT_LABELS[mode] || "🚏").split(" ")[0];
+      lineCount++;
+
+      // Draw each member way that has geometry
+      const drawn = [];
+      for (const m of r.members) {
+        if (m.type !== "way" || !m.geometry) continue;
+        const latlngs = m.geometry.filter((g) => g).map((g) => [g.lat, g.lon]);
+        if (latlngs.length < 2) continue;
+        L.polyline(latlngs, { color, weight: 4, opacity: 0.7 })
+          .bindTooltip(`${emoji} ${label} — ${t.name || mode}`, { sticky: true })
+          .addTo(state.routesLayer);
+        drawn.push(latlngs);
+      }
+      if (!drawn.length) continue;
+
+      const div = document.createElement("div");
+      div.className = "line-item";
+      div.innerHTML =
+        `<span class="line-badge" style="background:${color}">${label}</span> ` +
+        `${t.name || mode} <span class="muted">(${mode})</span>`;
+      div.addEventListener("click", () => {
+        const pts = drawn.flat();
+        if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40] });
+      });
+      linesList.appendChild(div);
+    }
+
+    /* --- Stops (as before) --- */
     const seen = new Set();
-    for (const s of stops) {
+    for (const s of nodes) {
       const name = s.tags?.name || "Unnamed stop";
-      const key = name + "|" + s.tags?.route_ref || "";
-      if (seen.has(key)) continue;
-      seen.add(key);
+      if (seen.has(name + "|" + s.lat.toFixed(4) + "|" + s.lon.toFixed(4))) continue;
+      seen.add(name + "|" + s.lat.toFixed(4) + "|" + s.lon.toFixed(4));
 
       const kindKey =
         s.tags?.railway === "station" ? "train"
         : s.tags?.railway === "tram_stop" ? "tram"
         : s.tags?.railway === "halt" ? "train"
-        : s.tags?.subway ? "subway"
         : s.tags?.railway === "subway_entrance" ? "subway"
         : s.tags?.highway === "bus_stop" ? "bus"
         : s.tags?.bus ? "bus"
@@ -252,16 +314,22 @@ async function findTransitStops() {
       div.addEventListener("click", () => {
         map.setView([s.lat, s.lon], 16);
       });
-      list.appendChild(div);
+      stopsList.appendChild(div);
     }
+
+    const info = document.getElementById("transitInfo");
+    info.textContent =
+      `Found ${lineCount} transit line${lineCount === 1 ? "" : "s"} and ` +
+      `${seen.size} stop${seen.size === 1 ? "" : "s"} in this area.`;
+
     fitToPoints();
   } catch (e) {
     document.getElementById("transitInfo").textContent =
       "Overpass search failed: " + e.message + " — all mirrors busy, try again in a minute.";
   } finally {
     btn.disabled = false;
-    btn.textContent = "🔎 Find nearby stops";
+    btn.textContent = "🔎 Find stops & routes";
   }
 }
 
-document.getElementById("transitBtn").addEventListener("click", findTransitStops);
+document.getElementById("transitBtn").addEventListener("click", findTransit);

@@ -37,9 +37,15 @@
 
     <section class="card">
       <h2>Public Transport</h2>
-      <button id="transitBtn">🔎 Find nearby stops</button>
-      <div id="transitInfo" class="muted">Search stops near the route (bus, tram, train, subway).</div>
-      <div id="transitList"></div>
+      <button id="transitBtn">🔎 Find stops &amp; routes</button>
+      <div id="transitInfo" class="muted">Shows transit lines drawn on the map, plus stops near the route.</div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="lines">Lines</button>
+        <button class="tab" data-tab="stops">Stops</button>
+      </div>
+      <div id="transitList" class="tab-panel active"></div>
+      <div id="linesList" class="tab-panel"></div>
     </section>
 
     <p class="footnote">
